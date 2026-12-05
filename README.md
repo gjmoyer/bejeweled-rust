@@ -11,7 +11,8 @@ assets are used.
 - **Three complete modes**
   - **Classic** — untimed level progression against a rising score goal.
   - **Lightning** — 60 seconds, cascading score, and Time Gems that buy extra seconds.
-  - **Zen** — endless, pressure-free play that reshuffles itself forever.
+  - **Zen** — endless, pressure-free play with no game over. The jade endless panel
+    replaces the level bar, and the board reshuffles whenever no moves remain.
 - **Bejeweled-style power gems**
   - Match 4 → **Flame Gem** (3×3 detonation), wrapped in a living ring of fire.
   - L/T match of 5 → **Star Gem** (row + column clear).
@@ -49,6 +50,10 @@ assets are used.
 Lightning mode, complete with Time Gems and a low-time warning:
 
 ![Lightning mode](screenshots/lightning.png)
+
+Zen mode swaps the gold level chase for a calm jade endless panel:
+
+![Zen mode](screenshots/zen.png)
 
 ### Level warp
 

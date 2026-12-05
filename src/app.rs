@@ -230,7 +230,9 @@ pub fn run(launch: Launch) -> App {
                 update_board_visuals,
                 hud::sync_visibility,
                 hud::update_labels,
+                hud::update_mode_hud,
                 hud::update_bar,
+                hud::animate_endless_band,
                 hud::animate_banner,
                 hud::update_danger,
                 resize_camera,
@@ -1436,7 +1438,8 @@ fn update_phase(
             if t >= 1.10 {
                 game.phase = Phase::Idle;
                 game.idle = 0.0;
-                if !game.intro_announced {
+                let first_intro = !game.intro_announced;
+                if first_intro {
                     game.intro_announced = true;
                     if game.mode == Mode::Lightning && !game.muted {
                         audio::play_voice(&mut commands, &audio, VoiceLine::Fight, 0.82);
@@ -1451,6 +1454,13 @@ fn update_phase(
                     stage.board_root,
                     &mut shake,
                 );
+                if first_intro
+                    && game.mode == Mode::Zen
+                    && matches!(game.phase, Phase::Idle)
+                    && game.toast.is_none()
+                {
+                    game.toast = Some(("NO MOVES? THE BOARD RESHUFFLES.".to_string(), 3.0));
+                }
             } else {
                 game.phase = Phase::Intro { t };
             }

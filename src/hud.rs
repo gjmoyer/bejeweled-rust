@@ -70,6 +70,27 @@ pub enum Label {
 pub struct BarFill;
 
 #[derive(Component)]
+pub struct BarTrim {
+    alpha: f32,
+}
+
+#[derive(Component)]
+pub struct HudGlow;
+
+#[derive(Component)]
+pub struct BannerGlow;
+
+/// HUD pieces that only exist in Zen mode.
+#[derive(Component)]
+pub struct ZenOnly;
+
+#[derive(Component)]
+pub struct EndlessBand;
+
+#[derive(Component)]
+pub struct EndlessShimmer;
+
+#[derive(Component)]
 pub struct BannerRoot;
 
 #[derive(Component)]
@@ -600,7 +621,7 @@ fn build_mode_card(commands: &mut Commands, parent: Entity, art: &Art, center: V
         art,
         mode.tagline(),
         11.0,
-        color_gold(),
+        mode_accent(mode),
         FontKind::Bold,
         Vec2::new(0.0, -30.0),
         0.4,
@@ -639,7 +660,7 @@ fn build_mode_card(commands: &mut Commands, parent: Entity, art: &Art, center: V
         art,
         "PLAY",
         17.0,
-        color_gold(),
+        mode_accent(mode),
         FontKind::Bold,
         Vec2::new(0.0, -162.0),
         0.4,
@@ -649,7 +670,7 @@ fn build_mode_card(commands: &mut Commands, parent: Entity, art: &Art, center: V
 }
 
 fn build_hud(commands: &mut Commands, root: Entity, art: &Art) {
-    add_sprite(
+    let glow = add_sprite(
         commands,
         root,
         art.glow.clone(),
@@ -658,6 +679,7 @@ fn build_hud(commands: &mut Commands, root: Entity, art: &Art) {
         -2.0,
         Color::srgba(0.18, 0.35, 0.75, 0.16),
     );
+    commands.entity(glow).insert(HudGlow);
     add_sprite(
         commands,
         root,
@@ -818,7 +840,7 @@ fn build_hud(commands: &mut Commands, root: Entity, art: &Art) {
         10.0,
         Color::srgba(0.01, 0.02, 0.06, 0.9),
     );
-    add_sprite(
+    let trim_top = add_sprite(
         commands,
         root,
         art.white.clone(),
@@ -827,7 +849,8 @@ fn build_hud(commands: &mut Commands, root: Entity, art: &Art) {
         10.1,
         Color::srgba(0.96, 0.8, 0.45, 0.22),
     );
-    add_sprite(
+    commands.entity(trim_top).insert(BarTrim { alpha: 0.22 });
+    let trim_bottom = add_sprite(
         commands,
         root,
         art.white.clone(),
@@ -836,6 +859,7 @@ fn build_hud(commands: &mut Commands, root: Entity, art: &Art) {
         10.1,
         Color::srgba(0.96, 0.8, 0.45, 0.12),
     );
+    commands.entity(trim_bottom).insert(BarTrim { alpha: 0.12 });
     let fill = commands
         .spawn((
             Sprite {
@@ -850,6 +874,42 @@ fn build_hud(commands: &mut Commands, root: Entity, art: &Art) {
         ))
         .id();
     commands.entity(fill).set_parent(root);
+
+    // Zen replaces the progress strip with a calm, endless jade band.
+    let band = add_sprite(
+        commands,
+        root,
+        art.white.clone(),
+        Vec2::new(0.0, -32.0),
+        Some(Vec2::new(460.0, 30.0)),
+        10.15,
+        Color::srgba(0.02, 0.17, 0.13, 0.88),
+    );
+    commands.entity(band).insert((ZenOnly, EndlessBand));
+    let shimmer = add_sprite(
+        commands,
+        root,
+        art.glow.clone(),
+        Vec2::new(0.0, -32.0),
+        Some(Vec2::new(200.0, 44.0)),
+        10.16,
+        Color::srgba(0.40, 1.0, 0.72, 0.10),
+    );
+    commands.entity(shimmer).insert((ZenOnly, EndlessShimmer));
+    let rule = add_text(
+        commands,
+        root,
+        art,
+        "NO GAME OVER  ·  AUTO-SHUFFLE",
+        11.0,
+        color_jade_soft(),
+        FontKind::Bold,
+        Vec2::new(0.0, -32.0),
+        10.18,
+        Anchor::Center,
+        None,
+    );
+    commands.entity(rule).insert(ZenOnly);
 
     add_button(
         commands,
@@ -1266,7 +1326,7 @@ fn build_gameover(commands: &mut Commands, root: Entity, art: &Art) {
 
 fn build_banner(commands: &mut Commands, root: Entity, art: &Art) {
     commands.entity(root).insert(BannerRoot);
-    add_sprite(
+    let glow = add_sprite(
         commands,
         root,
         art.glow.clone(),
@@ -1275,6 +1335,7 @@ fn build_banner(commands: &mut Commands, root: Entity, art: &Art) {
         -1.0,
         Color::srgba(1.0, 0.75, 0.32, 0.16),
     );
+    commands.entity(glow).insert(BannerGlow);
     add_sprite(
         commands,
         root,
@@ -1342,6 +1403,23 @@ fn color_ivory() -> Color {
     Color::srgb(0.97, 0.94, 0.85)
 }
 
+fn color_jade() -> Color {
+    Color::srgb(0.38, 0.98, 0.68)
+}
+
+fn color_jade_soft() -> Color {
+    Color::srgb(0.58, 0.88, 0.73)
+}
+
+/// The accent colour for each mode: Classic gold, Lightning ice, Zen jade.
+fn mode_accent(mode: Mode) -> Color {
+    match mode {
+        Mode::Classic => color_gold(),
+        Mode::Lightning => color_ice(),
+        Mode::Zen => color_jade(),
+    }
+}
+
 fn gem_color(index: usize) -> Color {
     let p = &crate::art::GEM_PALETTES[index % 7];
     Color::srgb(p.glow[0], p.glow[1], p.glow[2])
@@ -1373,8 +1451,11 @@ pub fn sync_visibility(game: Res<Game>, roots: Res<UiRoots>, mut q: Query<&mut V
     );
 }
 
-pub fn update_labels(game: Res<Game>, mut q: Query<(&UiLabel, &mut Text2d, &mut TextColor)>) {
-    for (label, mut text, mut color) in &mut q {
+pub fn update_labels(
+    game: Res<Game>,
+    mut q: Query<(&UiLabel, &mut Text2d, &mut TextColor, &mut TextFont)>,
+) {
+    for (label, mut text, mut color, mut font) in &mut q {
         let mut new_color = color_cream();
         let new = match label.0 {
             Label::Score => {
@@ -1396,14 +1477,20 @@ pub fn update_labels(game: Res<Game>, mut q: Query<(&UiLabel, &mut Text2d, &mut 
                     }
                     format_time(game.time_left)
                 }
-                Mode::Zen => "ZEN".to_string(),
+                Mode::Zen => {
+                    new_color = color_jade();
+                    "∞".to_string()
+                }
             },
             Label::LevelCaption => {
                 new_color = color_muted();
                 match game.mode {
                     Mode::Classic => "LEVEL",
                     Mode::Lightning => "TIME LEFT",
-                    Mode::Zen => "ENDLESS",
+                    Mode::Zen => {
+                        new_color = color_jade_soft();
+                        "ENDLESS"
+                    }
                 }
                 .to_string()
             }
@@ -1411,16 +1498,18 @@ pub fn update_labels(game: Res<Game>, mut q: Query<(&UiLabel, &mut Text2d, &mut 
                 new_color = color_gold();
                 match game.mode {
                     Mode::Classic => format!("GOAL {}", format_score(game.level_base + game.goal)),
-                    Mode::Lightning | Mode::Zen => {
-                        format!(
-                            "BEST {}",
-                            format_score(game.best[game.mode.index()].max(game.score))
-                        )
+                    Mode::Lightning => format!(
+                        "BEST {}",
+                        format_score(game.best[game.mode.index()].max(game.score))
+                    ),
+                    Mode::Zen => {
+                        new_color = color_jade_soft();
+                        "NO TIMER".to_string()
                     }
                 }
             }
             Label::ModeName => {
-                new_color = color_gold();
+                new_color = mode_accent(game.mode);
                 game.mode.name().to_string()
             }
             Label::SoundState => {
@@ -1482,11 +1571,15 @@ pub fn update_labels(game: Res<Game>, mut q: Query<(&UiLabel, &mut Text2d, &mut 
                 }
             }
             Label::BannerTitle => {
-                new_color = color_gold();
+                new_color = mode_accent(game.mode);
                 game.banner_title.clone()
             }
             Label::BannerSub => {
-                new_color = color_ice();
+                new_color = if game.mode == Mode::Zen {
+                    color_jade_soft()
+                } else {
+                    color_ice()
+                };
                 game.banner_sub.clone()
             }
             Label::ToastText => {
@@ -1497,6 +1590,12 @@ pub fn update_labels(game: Res<Game>, mut q: Query<(&UiLabel, &mut Text2d, &mut 
                     .unwrap_or_default()
             }
         };
+        if matches!(label.0, Label::Level) {
+            let size = if game.mode == Mode::Zen { 58.0 } else { 40.0 };
+            if (font.font_size - size).abs() > 0.01 {
+                font.font_size = size;
+            }
+        }
         if text.0 != new {
             text.0 = new;
         }
@@ -1513,8 +1612,7 @@ pub fn update_labels(game: Res<Game>, mut q: Query<(&UiLabel, &mut Text2d, &mut 
 
 pub fn update_bar(
     game: Res<Game>,
-    time: Res<Time>,
-    mut q: Query<(&mut Transform, &mut Sprite), With<BarFill>>,
+    mut q: Query<(&mut Transform, &mut Sprite, &mut Visibility), With<BarFill>>,
 ) {
     let pct = match game.mode {
         Mode::Classic => {
@@ -1522,9 +1620,18 @@ pub fn update_bar(
             progress.clamp(0.0, 1.0)
         }
         Mode::Lightning => (game.time_left / game.lightning_start.max(1.0)).clamp(0.0, 1.0),
-        Mode::Zen => 0.64 + (time.elapsed_secs() * 0.45).sin() * 0.10,
+        Mode::Zen => 0.0,
     };
-    for (mut tf, mut sprite) in &mut q {
+    for (mut tf, mut sprite, mut visibility) in &mut q {
+        let visible = game.mode != Mode::Zen;
+        *visibility = if visible {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        };
+        if !visible {
+            continue;
+        }
         tf.scale.x = pct.max(0.001);
         let (r, g, b) = match game.mode {
             Mode::Classic => (0.98, 0.82, 0.42),
@@ -1540,6 +1647,81 @@ pub fn update_bar(
             Mode::Zen => (0.38, 1.0, 0.72),
         };
         sprite.color = Color::srgb(r, g, b);
+    }
+}
+
+/// Applies the per-mode accent: Zen gets a jade panel glow, jade endless band and
+/// jade labels, while Classic and Lightning keep their gold and ice treatment.
+pub fn update_mode_hud(
+    game: Res<Game>,
+    mut zen: Query<&mut Visibility, With<ZenOnly>>,
+    mut trims: Query<&mut Visibility, (With<BarTrim>, Without<ZenOnly>)>,
+    mut sprites: Query<(
+        &mut Sprite,
+        Option<&HudGlow>,
+        Option<&BannerGlow>,
+        Option<&BarTrim>,
+    )>,
+) {
+    let zen_on = game.mode == Mode::Zen;
+    for mut visibility in &mut zen {
+        *visibility = if zen_on {
+            Visibility::Visible
+        } else {
+            Visibility::Hidden
+        };
+    }
+    for mut visibility in &mut trims {
+        *visibility = if zen_on {
+            Visibility::Hidden
+        } else {
+            Visibility::Visible
+        };
+    }
+
+    let accent = mode_accent(game.mode).to_srgba();
+    let (gr, gg, gb, ga) = match game.mode {
+        Mode::Classic => (0.18, 0.35, 0.75, 0.16),
+        Mode::Lightning => (0.22, 0.55, 1.0, 0.18),
+        Mode::Zen => (0.12, 0.62, 0.42, 0.14),
+    };
+    let (br, bg, bb, ba) = match game.mode {
+        Mode::Classic => (1.0, 0.75, 0.32, 0.16),
+        Mode::Lightning => (0.35, 0.75, 1.0, 0.16),
+        Mode::Zen => (0.25, 0.95, 0.62, 0.18),
+    };
+
+    for (mut sprite, hud_glow, banner_glow, trim) in &mut sprites {
+        if hud_glow.is_some() {
+            sprite.color = Color::srgba(gr, gg, gb, ga);
+        }
+        if banner_glow.is_some() {
+            sprite.color = Color::srgba(br, bg, bb, ba);
+        }
+        if let Some(trim) = trim {
+            sprite.color = Color::srgba(accent.red, accent.green, accent.blue, trim.alpha);
+        }
+    }
+}
+
+/// The Zen band breathes gently while a soft highlight sweeps along it.
+pub fn animate_endless_band(
+    time: Res<Time>,
+    mut bands: Query<&mut Sprite, (With<EndlessBand>, Without<EndlessShimmer>)>,
+    mut shimmers: Query<
+        (&mut Transform, &mut Sprite),
+        (With<EndlessShimmer>, Without<EndlessBand>),
+    >,
+) {
+    let t = time.elapsed_secs();
+    for mut sprite in &mut bands {
+        sprite.color = Color::srgba(0.02, 0.17, 0.13, 0.84 + 0.05 * (t * 1.4).sin());
+    }
+    for (mut tf, mut sprite) in &mut shimmers {
+        let sweep = ((t * 0.28).fract() * 2.0 - 1.0).clamp(-1.0, 1.0);
+        tf.translation.x = sweep * 150.0;
+        let edge = 1.0 - sweep.abs().powi(2);
+        sprite.color = Color::srgba(0.40, 1.0, 0.72, 0.10 * edge);
     }
 }
 

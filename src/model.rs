@@ -59,7 +59,7 @@ impl Mode {
         match self {
             Mode::Classic => "THE TIMELESS QUEST",
             Mode::Lightning => "SIXTY SECONDS OF FIRE",
-            Mode::Zen => "NO TIMER. NO PRESSURE.",
+            Mode::Zen => "ENDLESS · NO GAME OVER",
         }
     }
 
@@ -67,7 +67,7 @@ impl Mode {
         match self {
             Mode::Classic => "Fill the level bar and chase\nthe highest score you can.",
             Mode::Lightning => "Match fast, collect Time Gems\nand keep the clock alive.",
-            Mode::Zen => "Endless, unhurried play.\nThe board reshuffles forever.",
+            Mode::Zen => "Endless play with no game over.\nNo moves? The board reshuffles.",
         }
     }
 }
