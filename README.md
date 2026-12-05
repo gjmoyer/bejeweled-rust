@@ -77,6 +77,13 @@ A pre-built macOS app bundle can be created with:
 open "dist/Bejeweled Rust.app"
 ```
 
+## Web / PWA
+
+A no-Apple-account web/PWA port is planned so the game can be shared via a GitHub Pages
+link and installed to an iPhone Home Screen. The full technical plan, asset budgets,
+touch-input design, deployment workflow and acceptance criteria are in
+[docs/WEB_PWA_PLAN.md](docs/WEB_PWA_PLAN.md).
+
 ## Controls
 
 | Input | Action |
